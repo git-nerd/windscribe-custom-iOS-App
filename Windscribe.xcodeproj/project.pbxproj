@@ -1645,6 +1645,8 @@
 		BA5BB423A4E20EBC4E8DE050 /* JSONLogExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686EC0E743C36AA044477158 /* JSONLogExporter.swift */; };
 		660C4085E764F722D0565C54 /* JSONLogExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686EC0E743C36AA044477158 /* JSONLogExporter.swift */; };
 		8C493C348AD7E1003E9932DC /* JSONLogExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686EC0E743C36AA044477158 /* JSONLogExporter.swift */; };
+		A4F69C857AD54F6688EB706E /* CustomConfigWebServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14332CA8FE14B69A1BFA4A5 /* CustomConfigWebServer.swift */; };
+		CCA89296FC2440E692F9731A /* CustomConfigImportViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4484F943299B4457B376AD53 /* CustomConfigImportViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -2835,6 +2837,8 @@
 		22BB38C2260A9A4C3B79D7CA /* FileLogSegmentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLogSegmentStore.swift; sourceTree = "<group>"; };
 		FA54F0B92E0D7AC4FD673B3C /* SegmentedLogWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SegmentedLogWriter.swift; sourceTree = "<group>"; };
 		686EC0E743C36AA044477158 /* JSONLogExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JSONLogExporter.swift; sourceTree = "<group>"; };
+		B14332CA8FE14B69A1BFA4A5 /* CustomConfigWebServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomConfigWebServer.swift; sourceTree = "<group>"; };
+		4484F943299B4457B376AD53 /* CustomConfigImportViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomConfigImportViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -4105,6 +4109,7 @@
 				59A218622C3C7BF3000D89FA /* Dependencies */,
 				59FC74802C52D7B900021CD1 /* Router */,
 				59A218662C3C7FE4000D89FA /* UI */,
+				52795D4C47794CB4BED1CC26 /* CustomConfig */,
 				F40FD26E2E00AF20004245DF /* Util */,
 				F40FD2702E00B001004245DF /* Supporting Files */,
 				592EDBFB2C3C688400351D44 /* AppDelegate.swift */,
@@ -7140,6 +7145,15 @@
 			path = Main;
 			sourceTree = "<group>";
 		};
+		52795D4C47794CB4BED1CC26 /* CustomConfig */ = {
+			isa = PBXGroup;
+			children = (
+				B14332CA8FE14B69A1BFA4A5 /* CustomConfigWebServer.swift */,
+				4484F943299B4457B376AD53 /* CustomConfigImportViewController.swift */,
+			);
+			path = "Features/CustomConfig";
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXLegacyTarget section */
@@ -8079,6 +8093,8 @@
 				92B7B5862F92E329006B69DF /* NoticeRecord.swift in Sources */,
 				B1983A0100000009 /* TVWindowSetupService.swift in Sources */,
 				3883B90B230E39CA09A40CE6 /* Env.swift in Sources */,
+				A4F69C857AD54F6688EB706E /* CustomConfigWebServer.swift in Sources */,
+				CCA89296FC2440E692F9731A /* CustomConfigImportViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
