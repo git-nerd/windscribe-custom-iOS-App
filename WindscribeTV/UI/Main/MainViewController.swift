@@ -656,6 +656,16 @@ extension MainViewController: FavouriteListTableViewDelegate {
     }
 }
 
+extension MainViewController: CustomConfigListDelegate {
+    func setSelectedCustomConfig(customConfig: CustomConfigModel) {
+        // Mirrors the iOS CustomConfigPickerViewModel selection flow:
+        // save the custom config as the connection target, then connect.
+        let locationsManager = Assembler.resolve(LocationsManager.self)
+        locationsManager.saveCustomConfig(withId: customConfig.id, shouldReconnect: false)
+        enableVPNConnection()
+    }
+}
+
 extension MainViewController: StaticIPListTableViewDelegate {
     func setSelectedStaticIP(staticIP: StaticIPModel) {
         staticIPListViewModel.setSelectedStaticIP(staticIP: staticIP)

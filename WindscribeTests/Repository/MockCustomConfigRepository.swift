@@ -37,6 +37,8 @@ final class MockCustomConfigRepository: CustomConfigRepository {
     var saveCustomConfigCallCount = 0
 
     var lastSavedWgConfigURL: URL?
+    var lastSavedWgConfigData: Data?
+    var lastSavedWgConfigFileName: String?
     var lastRemovedWgConfigFileId: String?
     var lastSavedOpenVPNConfigURL: URL?
     var lastRemovedOpenVPNConfigFileId: String?
@@ -51,6 +53,16 @@ final class MockCustomConfigRepository: CustomConfigRepository {
     func saveWgConfig(url: URL) async throws {
         saveWgConfigCallCount += 1
         lastSavedWgConfigURL = url
+
+        if shouldThrowOnSaveWgConfig {
+            throw customSaveWgConfigError ?? NSError(domain: "MockCustomConfigRepository", code: -1, userInfo: [NSLocalizedDescriptionKey: "Mock save WG config error"])
+        }
+    }
+
+    func saveWgConfig(data: Data, fileName: String) async throws {
+        saveWgConfigCallCount += 1
+        lastSavedWgConfigData = data
+        lastSavedWgConfigFileName = fileName
 
         if shouldThrowOnSaveWgConfig {
             throw customSaveWgConfigError ?? NSError(domain: "MockCustomConfigRepository", code: -1, userInfo: [NSLocalizedDescriptionKey: "Mock save WG config error"])
@@ -166,6 +178,8 @@ final class MockCustomConfigRepository: CustomConfigRepository {
         saveCustomConfigCallCount = 0
 
         lastSavedWgConfigURL = nil
+        lastSavedWgConfigData = nil
+        lastSavedWgConfigFileName = nil
         lastRemovedWgConfigFileId = nil
         lastSavedOpenVPNConfigURL = nil
         lastRemovedOpenVPNConfigFileId = nil

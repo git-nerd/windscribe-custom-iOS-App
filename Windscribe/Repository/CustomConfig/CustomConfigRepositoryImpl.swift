@@ -93,8 +93,19 @@ class CustomConfigRepositoryImpl: CustomConfigRepository {
     func saveWgConfig(url: URL) async throws {
         logger.logI("CustomConfigRepositoryImpl", "Saving custom WireGuard config file.")
         do {
-            var data = try Data(contentsOf: url)
-            if let fileName = url.lastPathComponent.split(separator: ".").first {
+            let data = try Data(contentsOf: url)
+            try await saveWgConfig(data: data, fileName: url.lastPathComponent)
+        } catch {
+            logger.logE("CustomConfigRepositoryImpl", "Error when saving custom config file. \(error.localizedDescription)")
+            throw RepositoryError.invalidConfigData
+        }
+    }
+
+    func saveWgConfig(data: Data, fileName: String) async throws {
+        logger.logI("CustomConfigRepositoryImpl", "Saving custom WireGuard config data.")
+        do {
+            var data = data
+            if let fileName = fileName.split(separator: ".").first {
                 let serverName = String(fileName)
                 let fileId = UUID().uuidString
                 let path = "\(fileId).conf"

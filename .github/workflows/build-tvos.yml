@@ -1,0 +1,56 @@
+name: Build tvOS (unsigned)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-tvos:
+    name: WindscribeTV-Debug (unsigned)
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Select newest stable Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Log toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Set up Go (WireGuard bridge build script)
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22.x'
+          cache: false
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Windscribe.xcodeproj \
+            -scheme WindscribeTV-Debug
+
+      - name: Build WindscribeTV-Debug (unsigned)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project Windscribe.xcodeproj \
+            -scheme WindscribeTV-Debug \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            | tee build/xcodebuild.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: build/xcodebuild.log
+          if-no-files-found: ignore
