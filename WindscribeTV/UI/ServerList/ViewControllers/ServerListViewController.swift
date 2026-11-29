@@ -14,10 +14,15 @@ protocol BestLocationConnectionDelegate: AnyObject {
     func connectToBestLocation()
 }
 
+protocol CustomConfigListDelegate: AnyObject {
+    func setSelectedCustomConfig(customConfig: CustomConfigModel)
+}
+
 enum SideMenuType: String {
     case all = "All"
     case fav = "Favourites"
     case staticIp = "Static IP"
+    case customConfig = "Custom Config"
 
     func getImage(isSelected: Bool) -> UIImage? {
         switch self {
@@ -30,6 +35,9 @@ enum SideMenuType: String {
         case .staticIp:
             let img = UIImage(named: ImagesAsset.TvAsset.staticIp)
             return isSelected ? img?.withTintColor(.white) : img
+        case .customConfig:
+            let img = UIImage(systemName: "doc.badge.plus")
+            return isSelected ? img?.withTintColor(.white) : img?.withTintColor(.whiteWithOpacity(opacity: 0.40))
         }
     }
 }
@@ -37,7 +45,7 @@ enum SideMenuType: String {
 class ServerListViewController: PreferredFocusedViewController, SideMenuOptionViewDelegate {
     // MARK: - Properties
 
-    private let sideOptions: [SideMenuType] = [.all, .fav, .staticIp]
+    private let sideOptions: [SideMenuType] = [.all, .fav, .staticIp, .customConfig]
 
     var viewModel: MainViewModel!, logger: FileLogger!, router: ServerListRouter!, serverListViewModel: ServerListViewModelType!
 
@@ -49,6 +57,7 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
     @IBOutlet var nothingToSeeLabel: UILabel!
     @IBOutlet var emptyDataView: EmptyListView!
 
+    weak var customConfigDelegate: CustomConfigListDelegate?
     weak var delegate: LocationsListTableViewDelegate?
     weak var favDelegate: FavouriteListTableViewDelegate?
     weak var bestLocDelegate: BestLocationConnectionDelegate?
@@ -58,6 +67,8 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
     var favDatacenters: [DatacenterModel] = []
     var staticIPModels = [StaticIPModel]()
     var staticIpSelected = false
+    var customConfigs = [CustomConfigModel]()
+    var customConfigSelected = false
     var bestLocation: BestLocationModel?
 
     private var cancellables = Set<AnyCancellable>()
@@ -78,6 +89,7 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
         favTableView.delegate = self
         favTableView.dataSource = self
         favTableView.register(UINib(nibName: "ServerDetailTableViewCell", bundle: nil), forCellReuseIdentifier: "ServerDetailTableViewCell")
+        favTableView.register(UITableViewCell.self, forCellReuseIdentifier: "CustomConfigCell")
         setup()
         favTableView.isHidden = true
         bindData()
@@ -181,6 +193,7 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
         let selectionChanged = value != selectionOption
         selectionOption = value
         staticIpSelected = value == .staticIp
+        customConfigSelected = value == .customConfig
         serverListCollectionView.isHidden = value != .all
         favTableView.isHidden = value == .all
         changeEmptyViewVisibility()
@@ -196,6 +209,9 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
             myPreferredFocusedView = favDatacenters.isEmpty ? nil : favTableView
         case .staticIp:
             myPreferredFocusedView = staticIPModels.isEmpty ? nil : favTableView
+        case .customConfig:
+            // The Add Custom Config row is always present, so the table always has a focusable row.
+            myPreferredFocusedView = favTableView
         }
         if myPreferredFocusedView == nil {
             focusSelectedMenuOption()
@@ -249,6 +265,18 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
                 self.changeEmptyViewVisibility()
             }
             .store(in: &cancellables)
+        viewModel.customConfigs
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] configs in
+                guard let self else { return }
+                customConfigs = configs
+                if selectionOption == .customConfig {
+                    favTableView.reloadData()
+                }
+                self.changeEmptyViewVisibility()
+            }
+            .store(in: &cancellables)
+
         viewModel.favouriteDatacenters
             .receive(on: DispatchQueue.main)
             .sink { [weak self] completion in
@@ -291,6 +319,9 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
             emptyDataView.isHidden = favDatacenters.count > 0
             emptyDataView.subviews.forEach { $0.isHidden = favDatacenters.count > 0 }
             emptyDataView.configure(image: UIImage(named: ImagesAsset.favEmpty), text: TextsAsset.nothingToSeeHere)
+        case .customConfig:
+            emptyDataView.isHidden = true
+            emptyDataView.subviews.forEach { $0.isHidden = true }
         case .staticIp:
             emptyDataView.isHidden = staticIPModels.count > 0
             emptyDataView.subviews.forEach { $0.isHidden = staticIPModels.count > 0 }
@@ -299,6 +330,15 @@ class ServerListViewController: PreferredFocusedViewController, SideMenuOptionVi
             emptyDataView.isHidden = true
             emptyDataView.subviews.forEach { $0.isHidden = true }
         }
+    }
+
+    private func presentCustomConfigImport() {
+        let importVC = CustomConfigImportViewController()
+        importVC.customConfigRepository = Assembler.resolve(CustomConfigRepository.self)
+        importVC.onImportSuccess = { [weak self] in
+            self?.favTableView.reloadData()
+        }
+        present(importVC, animated: true)
     }
 
     private func setupSwipeDownGesture() {
@@ -440,7 +480,11 @@ extension ServerListViewController: UITableViewDelegate, UITableViewDataSource {
 
         // Create the label
         let label = PageTitleLabel()
-        label.text = staticIpSelected ? TextsAsset.TVAsset.staticIPTitle : TextsAsset.TVAsset.favTitle
+        if customConfigSelected {
+            label.text = "Custom Config"
+        } else {
+            label.text = staticIpSelected ? TextsAsset.TVAsset.staticIPTitle : TextsAsset.TVAsset.favTitle
+        }
         label.textAlignment = .left
 
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -463,7 +507,10 @@ extension ServerListViewController: UITableViewDelegate, UITableViewDataSource {
     }
 
     func tableView(_: UITableView, numberOfRowsInSection _: Int) -> Int {
-        if staticIpSelected {
+        if customConfigSelected {
+            // Row 0 is always the "Add Custom Config" import row.
+            return customConfigs.count + 1
+        } else if staticIpSelected {
             return staticIPModels.count
         } else {
             return favDatacenters.count
@@ -471,6 +518,19 @@ extension ServerListViewController: UITableViewDelegate, UITableViewDataSource {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        if customConfigSelected {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "CustomConfigCell", for: indexPath)
+            cell.backgroundColor = .clear
+            cell.textLabel?.textColor = .white
+            cell.textLabel?.font = UIFont.systemFont(ofSize: 38)
+            if indexPath.row == 0 {
+                cell.textLabel?.text = "+ Add Custom Config"
+            } else {
+                let config = customConfigs[indexPath.row - 1]
+                cell.textLabel?.text = "\(config.name) - \(config.serverAddress):\(config.port)"
+            }
+            return cell
+        }
         guard let cell = tableView.dequeueReusableCell(withIdentifier: "ServerDetailTableViewCell", for: indexPath) as? ServerDetailTableViewCell else { return ServerDetailTableViewCell() }
         if !staticIpSelected {
             let favDatacenter = favDatacenters[indexPath.row]
@@ -484,6 +544,18 @@ extension ServerListViewController: UITableViewDelegate, UITableViewDataSource {
             cell.focusStyle = UITableViewCell.FocusStyle.custom
         }
         return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        guard customConfigSelected else { return }
+        tableView.deselectRow(at: indexPath, animated: true)
+        if indexPath.row == 0 {
+            presentCustomConfigImport()
+        } else {
+            let config = customConfigs[indexPath.row - 1]
+            navigationController?.popToRootViewController(animated: true)
+            customConfigDelegate?.setSelectedCustomConfig(customConfig: config)
+        }
     }
 
     func tableView(_: UITableView, heightForHeaderInSection _: Int) -> CGFloat {

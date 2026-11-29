@@ -13,6 +13,7 @@ protocol CustomConfigRepository {
     var customConfigs: CurrentValueSubject<[CustomConfigModel], Never> { get }
 
     func saveWgConfig(url: URL) async throws
+    func saveWgConfig(data: Data, fileName: String) async throws
     func removeWgConfig(fileId: String) async
     func saveOpenVPNConfig(url: URL) async throws
     func removeOpenVPNConfig(fileId: String) async
